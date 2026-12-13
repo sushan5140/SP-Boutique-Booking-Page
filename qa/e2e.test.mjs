@@ -99,9 +99,32 @@ test('disposable staging: authenticated customer/owner booking lifecycle, RLS an
   // Owner configures tomorrow, not an arbitrary production date.
   await ownerNav(owner.p,'slots');
   const row=owner.p.locator('form[data-week-date="'+dayKey(1)+'"]');
+  // U01–U10: actual touch-size buttons, unsaved previews and batch save.
+  await row.locator('[name=capacity]').fill('7');
+  await row.locator('[name=closed]').uncheck();
+  await row.locator('[data-step="1"]').click();
+  assert.equal(await row.locator('[name=capacity]').inputValue(),'8');
+  await row.locator('[data-step="-1"]').click();
+  assert.equal(await row.locator('[name=capacity]').inputValue(),'7');
+  await row.locator('[data-act="discard-day"]').click();
+  assert(await row.locator('button[type=submit]').isDisabled());
   await row.locator('[name=capacity]').fill('10');
-  await row.locator('[name=closed]').uncheck();await row.locator('button[type=submit]').click();
+  await row.locator('[name=closed]').uncheck();
+  const another=owner.p.locator('form[data-week-date="'+dayKey(2)+'"]');
+  await another.locator('[name=capacity]').fill('6');
+  await another.locator('[name=closed]').uncheck();
+  assert(await owner.p.locator('[data-act="save-all"]').isEnabled());
+  await owner.p.locator('[data-act="save-all"]').click();
   await owner.p.waitForFunction(()=>!working);
+  assert(await row.locator('button[type=submit]').isDisabled());
+  const savedCapacity=await rpc(owner.p,'sp_availability',{});
+  assert(!savedCapacity.error);
+  assert.equal(savedCapacity.data.slots.find(x=>x.date===dayKey(1)).capacity,10);
+  assert.equal(savedCapacity.data.slots.find(x=>x.date===dayKey(2)).capacity,6);
+  await owner.p.locator('#weekJump').fill(dayKey(29));
+  await visible(owner.p,'form[data-week-date="'+dayKey(29)+'"]');
+  await owner.p.locator('[data-act="week-today"]').click();
+  await visible(owner.p,'form[data-week-date="'+dayKey(0)+'"]');
   if(!(await owner.p.locator('#open').isChecked())){await owner.p.locator('#open').check();await owner.p.waitForFunction(()=>!working)}
   const avail=await rpc(owner.p,'sp_availability',{});assert(!avail.error&&avail.data.open===true);
   await customer.p.locator('#retryAvailability').count();await customer.p.evaluate(()=>loadAvailability(true));
