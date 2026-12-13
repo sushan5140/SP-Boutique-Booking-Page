@@ -170,8 +170,12 @@ test('disposable staging: authenticated customer/owner booking lifecycle, RLS an
 
   await owner.p.getByRole('button',{name:'Refresh live data',exact:true}).click();await owner.p.waitForFunction(()=>document.querySelector('#refreshStatus')?.textContent!=='Refreshing workspace…');
   await openOwnerOrder(owner.p,id);
-  await owner.p.locator('#due').fill(dayKey(3));await owner.p.locator('#approve button[type=submit]').click();
+  await owner.p.locator('#due').fill(dayKey(3));await owner.p.locator('#approve button[type=submit]').click();await owner.p.locator('#confirm button[value=yes]').click();
   await visible(owner.p,'#progress');assert.equal((await readBooking(owner.p,id)).status,'confirmed');
+  await owner.p.locator('#bookingMeasure input[name=Chest]').fill('0');
+  await owner.p.locator('#bookingMeasure button[type=submit]').click();assert.equal(await owner.p.locator('#bookingMeasure input[name=Chest]').getAttribute('aria-invalid'),'true');
+  await owner.p.locator('#bookingMeasure input[name=Chest]').fill('32.5');
+  await owner.p.locator('#bookingMeasure button[type=submit]').click();await owner.p.waitForFunction(()=>!working);
   await waitText(owner.p,'#orderActivity','Booking confirmed');
   // U20: editing the pickup date cannot silently advance status.
   await owner.p.locator('#due').fill(dayKey(4));
@@ -184,9 +188,21 @@ test('disposable staging: authenticated customer/owner booking lifecycle, RLS an
   await customer.p.evaluate(()=>loadOrders(authUser.id));assert.equal((await readBooking(customer.p,id)).status,'confirmed');
   for(const state of ['stitching','ready','delivered']){
    await owner.p.locator('[data-act=advance]').click();
-   await owner.p.waitForFunction(()=>!working);assert.equal((await readBooking(owner.p,id)).status,state);
+   await visible(owner.p,'#confirm');assert.equal((await readBooking(owner.p,id)).status,({stitching:'confirmed',ready:'stitching',delivered:'ready'})[state]);
+   await owner.p.locator('#confirm button[value=yes]').click();await owner.p.waitForFunction(()=>!working);assert.equal((await readBooking(owner.p,id)).status,state);
   }
 
+  // U25: audited, one-step correction of a delivered order.
+  await owner.p.locator('.correction-box summary').click();
+  await owner.p.locator('#correctionReason').fill('QA accidental delivery status');
+  await owner.p.locator('#statusCorrection button[type=submit]').click();
+  await owner.p.locator('#confirm button[value=yes]').click();
+  await owner.p.waitForFunction(()=>!working);
+  assert.equal((await readBooking(owner.p,id)).status,'ready');
+  await waitText(owner.p,'#orderActivity','QA accidental delivery status');
+  const reasonDenied=await rpc(second.p,'sp_owner_correction_reasons',{p_id:id});assert(reasonDenied.error);
+  await owner.p.locator('[data-act=advance]').click();await owner.p.locator('#confirm button[value=yes]').click();await owner.p.waitForFunction(()=>!working);
+  assert.equal((await readBooking(owner.p,id)).status,'delivered');
   await customer.p.evaluate(()=>loadAvailability(true));const cancelId=await newRequest(customer.p,tag+' Cancel');
   await customer.p.locator('[data-cancel="'+cancelId+'"]').click();await customer.p.waitForFunction(()=>!busy);
   assert.equal((await readBooking(customer.p,cancelId)).status,'cancelled');
