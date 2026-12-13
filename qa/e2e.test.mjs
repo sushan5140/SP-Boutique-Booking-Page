@@ -130,6 +130,37 @@ test('disposable staging: authenticated customer/owner booking lifecycle, RLS an
   await customer.p.locator('#retryAvailability').count();await customer.p.evaluate(()=>loadAvailability(true));
 
   const tag='QA '+Date.now();
+  // U11–U19: real owner walk-in controls, no mandatory design selections.
+  await ownerNav(owner.p,'overview');
+  await owner.p.locator('[data-act="new"]').first().click();
+  await visible(owner.p,'#manual');
+  await owner.p.locator('#newPhone').fill('123');
+  await waitText(owner.p,'#phoneError','Enter a valid');
+  await owner.p.locator('#newPhone').fill('');
+  await owner.p.locator('#newName').fill(tag+' Walk-in');
+  await owner.p.locator('#category').selectOption({label:'Blouses'});
+  await owner.p.locator('#garment').selectOption({label:'Blouse'});
+  await owner.p.locator('#designNote').fill('Keep this design note');
+  await owner.p.locator('#method').selectOption('Enter now');
+  await owner.p.locator('#measureList [data-label="Chest"]').fill('32.5');
+  // Default dialog handler accepts the explicit measurement reset.
+  await owner.p.locator('#garment').selectOption({label:'Pattern blouse'});
+  assert.equal(await owner.p.locator('#designNote').inputValue(),'Keep this design note');
+  assert.equal(await owner.p.locator('#method').inputValue(),'At drop-off');
+  await owner.p.locator('#garment').selectOption({label:'Blouse'});
+  const manualDate=owner.p.locator('[data-act="manual-date"][data-id="'+dayKey(2)+'"]');
+  assert(await manualDate.isEnabled());
+  await manualDate.click();
+  assert.equal(await owner.p.locator('#drop').inputValue(),dayKey(2));
+  await owner.p.locator('#manualSubmit').click();
+  await visible(owner.p,'#manualReview');
+  assert((await owner.p.locator('#manualReviewDetails').textContent()).includes('Keep this design note'));
+  await owner.p.locator('#newNote').fill('Review must update');
+  assert(!(await owner.p.locator('#manualReview').isVisible()));
+  await owner.p.locator('#manualSubmit').click();
+  await visible(owner.p,'#manualReview');
+  await owner.p.locator('#manualSubmit').click();
+  await visible(owner.p,'#approve');
   const id=await newRequest(customer.p,tag);
   assert(id);
   assert.equal((await readBooking(customer.p,id)).status,'requested');
@@ -142,6 +173,14 @@ test('disposable staging: authenticated customer/owner booking lifecycle, RLS an
   await owner.p.locator('#due').fill(dayKey(3));await owner.p.locator('#approve button[type=submit]').click();
   await visible(owner.p,'#progress');assert.equal((await readBooking(owner.p,id)).status,'confirmed');
   await waitText(owner.p,'#orderActivity','Booking confirmed');
+  // U20: editing the pickup date cannot silently advance status.
+  await owner.p.locator('#due').fill(dayKey(4));
+  await owner.p.locator('[data-act=advance]').click();
+  await waitText(owner.p,'#pickupWarning','Save the changed pickup date');
+  assert.equal((await readBooking(owner.p,id)).status,'confirmed');
+  await owner.p.locator('#progress button[type=submit]').click();
+  await owner.p.waitForFunction(()=>!working);
+  assert.equal(await owner.p.locator('#due').inputValue(),dayKey(4));
   await customer.p.evaluate(()=>loadOrders(authUser.id));assert.equal((await readBooking(customer.p,id)).status,'confirmed');
   for(const state of ['stitching','ready','delivered']){
    await owner.p.locator('[data-act=advance]').click();
