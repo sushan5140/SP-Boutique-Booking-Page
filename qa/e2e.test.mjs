@@ -143,8 +143,9 @@ test('disposable staging: authenticated customer/owner booking lifecycle, RLS an
   await owner.p.locator('#designNote').fill('Keep this design note');
   await owner.p.locator('#method').selectOption('Enter now');
   await owner.p.locator('#measureList [data-label="Chest"]').fill('32.5');
-  // Default dialog handler accepts the explicit measurement reset.
+  // Confirm measurement reset using the shared dialog.
   await owner.p.locator('#garment').selectOption({label:'Pattern blouse'});
+  await owner.p.locator('#confirmYes').click();
   assert.equal(await owner.p.locator('#designNote').inputValue(),'Keep this design note');
   assert.equal(await owner.p.locator('#method').inputValue(),'At drop-off');
   await owner.p.locator('#garment').selectOption({label:'Blouse'});
