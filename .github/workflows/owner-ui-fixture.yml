@@ -1,0 +1,29 @@
+name: Owner UI isolated browser QA
+on:
+  push:
+    branches: [owner-ui-cleanup]
+    paths:
+      - '.github/workflows/owner-ui-fixture.yml'
+      - 'qa/owner-ui.fixture.test.mjs'
+      - 'assets/**'
+      - 'index.html'
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install Playwright
+        working-directory: qa
+        run: npm install --no-audit --no-fund
+      - name: Install Chromium
+        working-directory: qa
+        run: npx playwright install --with-deps chromium
+      - name: Test owner UI with no production access
+        working-directory: qa
+        run: node --test owner-ui.fixture.test.mjs
