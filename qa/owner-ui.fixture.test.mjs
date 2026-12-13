@@ -28,7 +28,10 @@ try{
  const dialog=page.locator('#confirm');
  const no=()=>dialog.locator('#confirmNo').click();
  const yes=()=>dialog.locator('#confirmYes').click();
- await page.locator('#syncTime').waitFor({state:'visible'});
+ await page.waitForFunction(()=>!!document.querySelector('#syncTime')?.dateTime);
+ assert(!(await page.locator('#syncBar').isVisible()));
+ assert(!(await page.locator('#refreshLiveData').isVisible()));
+ assert(!(await page.locator('#main').textContent()).includes('Connected to SP Boutique · Live database'));
  assert((await page.locator('#syncTime').textContent()).includes('IST'));
  const initial=await page.locator('#syncTime').getAttribute('datetime');
  assert(!Number.isNaN(Date.parse(initial)));
@@ -70,11 +73,11 @@ try{
  await nav('customers');await dialog.waitFor();await yes();await page.locator('#customerSearch').waitFor();
  const old=await page.locator('#syncTime').getAttribute('datetime');
  await page.evaluate(()=>window.fixtureFail=true);
- await page.getByRole('button',{name:'Refresh live data'}).click();
+ await page.locator('#refreshLiveData').evaluate(el=>el.click());
  await page.waitForFunction(()=>document.querySelector('#syncBar').dataset.state==='error');
  assert.equal(await page.locator('#syncTime').getAttribute('datetime'),old);
  await page.evaluate(()=>window.fixtureFail=false);
- await page.getByRole('button',{name:'Refresh live data'}).click();
+ await page.locator('#refreshLiveData').evaluate(el=>el.click());
  await page.waitForFunction(previous=>document.querySelector('#syncBar').dataset.state==='success'&&document.querySelector('#syncTime').dateTime!==previous,old);
  await page.locator('[data-act=logout]:visible').click();
  await page.locator('#login').waitFor({state:'visible'});
