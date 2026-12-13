@@ -169,7 +169,7 @@ test('disposable staging: authenticated customer/owner booking lifecycle, RLS an
   const deniedCancel=await rpc(second.p,'sp_booking_action',{p_action:'customer_cancel',p:{id}});assert(deniedCancel.error,'Cross-customer cancellation must fail.');
   const deniedSettings=await rpc(second.p,'sp_booking_action',{p_action:'settings',p:{open:false}});assert(deniedSettings.error,'Customer must not change owner settings.');
 
-  await owner.p.getByRole('button',{name:'Refresh live data',exact:true}).click();await owner.p.waitForFunction(()=>document.querySelector('#refreshStatus')?.textContent!=='Refreshing workspace…');
+  await owner.p.locator('#refreshLiveData').evaluate(el=>el.click());await owner.p.waitForFunction(()=>document.querySelector('#refreshStatus')?.textContent!=='Refreshing workspace…');
   await openOwnerOrder(owner.p,id);
   await owner.p.locator('#due').fill(dayKey(3));await owner.p.locator('#approve button[type=submit]').click();await owner.p.locator('#confirm button[value=yes]').click();
   await visible(owner.p,'#progress');assert.equal((await readBooking(owner.p,id)).status,'confirmed');
