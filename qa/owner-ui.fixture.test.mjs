@@ -1,0 +1,86 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
+import {resolve} from 'node:path';
+import {chromium} from 'playwright';
+const root=resolve(import.meta.dirname,'..');
+const origin='https://owner-fixture.invalid';
+const sdk="window.fixtureFail=false;window.supabase={createClient(){let user={id:'qa-owner',email:'qa@example.invalid'},listener;\nfunction date(i){const f=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Kolkata',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date());const v=k=>+f.find(x=>x.type===k).value;return new Date(Date.UTC(v('year'),v('month')-1,v('day')+i)).toISOString().slice(0,10)}\nconst profiles=Array.from({length:45},(_,i)=>({user_id:'customer-'+i,full_name:'QA Customer '+String(i+1).padStart(2,'0'),whatsapp:'90000000'+String(i).padStart(2,'0')}));\nconst services=[{id:'blouse',name:'Blouse',category:'Blouses',requires_measurements:true}];\nfunction query(table){let single=false,start=0,end=999;const q={select(){return q},eq(){return q},gte(){return q},order(){return q},range(a,b){start=a;end=b;return q},maybeSingle(){single=true;return q},then(resolve,reject){let data=table==='admin_members'?{user_id:'qa-owner'}:table==='services'?services:table==='customer_profiles'?profiles:[];if(Array.isArray(data))data=data.slice(start,end+1);return Promise.resolve({data,error:null}).then(resolve,reject)}};return q}\nreturn {auth:{onAuthStateChange(fn){listener=fn},getUser:async()=>({data:{user},error:null}),signOut:async()=>{user=null;listener?.('SIGNED_OUT');return {error:null}},signInWithOAuth:async()=>({error:null})},from:query,rpc:async(name,p)=>{if(window.fixtureFail)return {error:{message:'Synthetic refresh failure'}};if(name==='sp_availability')return {data:{open:true,slots:Array.from({length:30},(_,i)=>({date:date(i),capacity:7,closed:false,reserved:2,remaining:5}))},error:null};throw Error('Unexpected fixture RPC '+name)},storage:{from(){return {createSignedUrl:async()=>({error:{message:'No fixture image'}})}}}}\n}}";
+test('full owner UI with synthetic database and zero external requests',{timeout:90000},async()=>{
+const browser=await chromium.launch({headless:true});
+const page=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true,deviceScaleFactor:1});
+const errors=[],unexpected=[],native=[];
+page.on('pageerror',e=>errors.push(e.message));
+page.on('dialog',d=>{native.push(d.type());d.dismiss()});
+try{
+ await page.route('**/*',async r=>{
+ const u=new URL(r.request().url());
+ if(u.hostname==='cdn.jsdelivr.net'&&u.pathname.includes('supabase-js'))return r.fulfill({contentType:'application/javascript',body:sdk});
+ if(u.origin!==origin){unexpected.push(u.origin);return r.abort()}
+ const path=u.pathname==='/'?'index.html':u.pathname.slice(1);
+ if(!/^(index\.html|assets\/(?:portal\.css|auth-client\.js|portal\.js|live\.js))$/.test(path))return r.fulfill({status:404,body:''});
+ const body=await readFile(resolve(root,path),'utf8');
+ return r.fulfill({contentType:path.endsWith('.html')?'text/html':path.endsWith('.css')?'text/css':'application/javascript',body});
+ });
+ await page.goto(origin);
+ await page.locator('#app').waitFor({state:'visible'});
+ const nav=async name=>page.locator('#bottom [data-nav="'+name+'"]').click();
+ const dialog=page.locator('#confirm');
+ const no=()=>dialog.locator('#confirmNo').click();
+ const yes=()=>dialog.locator('#confirmYes').click();
+ await page.locator('#syncTime').waitFor({state:'visible'});
+ assert((await page.locator('#syncTime').textContent()).includes('IST'));
+ const initial=await page.locator('#syncTime').getAttribute('datetime');
+ assert(!Number.isNaN(Date.parse(initial)));
+ await nav('customers');
+ assert.equal(await page.locator('#customerResults article').count(),20);
+ assert.match(await page.locator('#customerResults .result-count').textContent(),/1–20 of 45/);
+ await page.locator('[data-act=customer-next]').click();
+ assert.match(await page.locator('#customerResults .result-count').textContent(),/21–40 of 45/);
+ await page.locator('[data-act=customer-next]').click();
+ assert.equal(await page.locator('#customerResults article').count(),5);
+ assert(await page.locator('[data-act=customer-next]').isDisabled());
+ await page.locator('#customerSearch').fill('QA Customer 03');
+ await page.waitForFunction(()=>document.querySelector('#customerResults .result-count')?.textContent.includes('1–1 of 1'));
+ await page.locator('#customerSearch').fill('does not exist');
+ await page.locator('#customerResults .empty').waitFor();
+ await page.locator('#customerSearch').fill('');
+ await page.waitForFunction(()=>document.querySelectorAll('#customerResults article').length===20);
+ await nav('slots');
+ const row=page.locator('form.weekly-row').first();
+ const before=await row.locator('[name=capacity]').inputValue();
+ await row.locator('[data-step="1"]').tap();
+ assert.equal(Number(await row.locator('[name=capacity]').inputValue()),Number(before)+1);
+ for(const w of [320,390,768,1280]){
+  await page.setViewportSize({width:w,height:844});
+  const dims=await page.evaluate(()=>({scroll:document.documentElement.scrollWidth,width:document.documentElement.clientWidth,buttons:[...document.querySelectorAll('.weekly-row .stepper button')].map(x=>x.getBoundingClientRect().width)}));
+  assert(dims.scroll<=dims.width+1,'Horizontal overflow at '+w+': '+JSON.stringify(dims));
+  assert(dims.buttons.every(x=>x>=43),'Stepper touch target too small at '+w);
+ }
+ await page.setViewportSize({width:390,height:844});
+ await page.locator('[data-act=discard-all]').click();await dialog.waitFor();assert.equal(await dialog.getAttribute('aria-labelledby'),'ctitle');
+ await no();assert.equal(Number(await row.locator('[name=capacity]').inputValue()),Number(before)+1);
+ await page.locator('[data-act=discard-all]').click();await dialog.waitFor();await page.keyboard.press('Escape');await dialog.waitFor({state:'hidden'});
+ assert.equal(Number(await row.locator('[name=capacity]').inputValue()),Number(before)+1);
+ await page.locator('[data-act=discard-all]').click();await yes();
+ await page.waitForFunction(()=>document.querySelector('#dirtyCount')?.textContent==='0 unsaved dates');
+ assert.equal(await row.locator('[name=capacity]').inputValue(),before);
+ await nav('overview');await page.locator('[data-act=new]').click();await page.locator('#newName').fill('Synthetic draft');
+ await nav('customers');await dialog.waitFor();await no();assert.equal(await page.locator('#newName').inputValue(),'Synthetic draft');
+ await nav('customers');await dialog.waitFor();await yes();await page.locator('#customerSearch').waitFor();
+ const old=await page.locator('#syncTime').getAttribute('datetime');
+ await page.evaluate(()=>window.fixtureFail=true);
+ await page.getByRole('button',{name:'Refresh live data'}).click();
+ await page.waitForFunction(()=>document.querySelector('#syncBar').dataset.state==='error');
+ assert.equal(await page.locator('#syncTime').getAttribute('datetime'),old);
+ await page.evaluate(()=>window.fixtureFail=false);
+ await page.getByRole('button',{name:'Refresh live data'}).click();
+ await page.waitForFunction(previous=>document.querySelector('#syncBar').dataset.state==='success'&&document.querySelector('#syncTime').dateTime!==previous,old);
+ await page.locator('[data-act=logout]:visible').click();
+ await page.locator('#login').waitFor({state:'visible'});
+ assert.equal(await page.locator('#syncTime').getAttribute('datetime'),null);
+ assert.equal(await page.locator('#main').textContent(),'');
+ assert.deepEqual(errors,[]);assert.deepEqual(native,[]);assert.deepEqual(unexpected,[]);
+ console.log('PASS: owner UI, custom dialogs, 45-customer pagination, 4 viewport widths, steppers, dirty navigation, sync failure/recovery and sign-out. Synthetic SDK only.');
+}finally{await browser.close()}
+});
