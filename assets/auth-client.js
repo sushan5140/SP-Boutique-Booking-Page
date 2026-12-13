@@ -1,0 +1,1 @@
+const spAuth=window.supabase?.createClient("https://mskzbaqupvodcbgjgayv.supabase.co","sb_publishable_7MBfJ9vzCl5-fip9wfRpvg_mxRyM6mk",{auth:{flowType:"pkce",persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}})||null;const spOAuthError=new URLSearchParams(location.search).get("error")||new URLSearchParams(location.hash.slice(1)).get("error");
