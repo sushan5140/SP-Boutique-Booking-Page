@@ -1,0 +1,10 @@
+{
+  "name": "sp-boutique-staging-qa",
+  "private": true,
+  "scripts": {
+    "test": "node --test --test-concurrency=1 e2e.test.mjs"
+  },
+  "devDependencies": {
+    "playwright": "1.51.1"
+  }
+}
