@@ -129,3 +129,6 @@ input[aria-invalid=true]{border-color:#a83d32}button[aria-busy=true]{cursor:prog
 .week-help{font-size:12px}
 }
 @media(max-width:360px){.weekly-row .weekly-limit{grid-template-columns:1fr}.weekly-row .stepper{justify-self:stretch;max-width:none}}
+
+/* Keep routine synchronization chrome out of the workspace. */
+#refreshStatus:empty{display:none}
