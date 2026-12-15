@@ -173,21 +173,15 @@ test('disposable staging: authenticated customer/owner booking lifecycle, RLS an
 
   await owner.p.locator('#refreshLiveData').evaluate(el=>el.click());await owner.p.waitForFunction(()=>document.querySelector('#refreshStatus')?.textContent!=='Refreshing workspace…');
   await openOwnerOrder(owner.p,id);
-  await owner.p.locator('#due').fill(dayKey(3));await owner.p.locator('#approve button[type=submit]').click();await owner.p.locator('#confirm button[value=yes]').click();
+  assert.equal(await owner.p.locator('#due').count(),0);await owner.p.locator('#approve button[type=submit]').click();await owner.p.locator('#confirm button[value=yes]').click();
   await visible(owner.p,'#progress');assert.equal((await readBooking(owner.p,id)).status,'confirmed');
   await owner.p.locator('#bookingMeasure input[name=Chest]').fill('0');
   await owner.p.locator('#bookingMeasure button[type=submit]').click();assert.equal(await owner.p.locator('#bookingMeasure input[name=Chest]').getAttribute('aria-invalid'),'true');
   await owner.p.locator('#bookingMeasure input[name=Chest]').fill('32.5');
   await owner.p.locator('#bookingMeasure button[type=submit]').click();await owner.p.waitForFunction(()=>!working);
   await waitText(owner.p,'#orderActivity','Booking confirmed');
-  // U20: editing the pickup date cannot silently advance status.
-  await owner.p.locator('#due').fill(dayKey(4));
-  await owner.p.locator('[data-act=advance]').click();
-  await waitText(owner.p,'#pickupWarning','Save the changed pickup date');
-  assert.equal((await readBooking(owner.p,id)).status,'confirmed');
-  await owner.p.locator('#progress button[type=submit]').click();
-  await owner.p.waitForFunction(()=>!working);
-  assert.equal(await owner.p.locator('#due').inputValue(),dayKey(4));
+  assert.equal((await readBooking(owner.p,id)).pickup_date,null);
+  assert.equal(await owner.p.locator('#due').count(),0);
   await customer.p.evaluate(()=>loadOrders(authUser.id));assert.equal((await readBooking(customer.p,id)).status,'confirmed');
   for(const state of ['stitching','ready','delivered']){
    await owner.p.locator('[data-act=advance]').click();
