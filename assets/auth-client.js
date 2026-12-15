@@ -14,7 +14,7 @@ async function ensureGuestSession(captchaToken){
  if(guestFlight)return guestFlight;
  const run=async()=>{if(!spAuth)throw Error('Authentication unavailable. Refresh to retry.');
  const session=await spAuth.auth.getSession();if(session.error)throw session.error;
- if(session.data.session){const r=await spAuth.auth.getUser();if(r.error||!r.data.user)throw Error('Could not verify your account. Refresh to retry.');if(authUser&&authUser.id!==r.data.user.id)throw Error('Account changed. Refresh and review your booking.');authUser=r.data.user;authReady=true;return authUser}
+ if(session.data.session){const r=await spAuth.auth.getUser();if(r.error||!r.data.user)throw Error('Could not verify your account. Refresh to retry.');if((authUser&&authUser.id!==r.data.user.id)||(!authUser&&!isGuest(r.data.user)))throw Error('Account changed. Refresh and review your booking.');authUser=r.data.user;authReady=true;return authUser}
  if(authUser)throw Error('Your session has changed. Refresh before booking.');
  if(!guestEnabled()||!captchaToken)throw Error('Complete the security check before booking.');
  // Refuse to create an identity when persistent browser storage is unavailable.
@@ -29,9 +29,9 @@ async function ensureGuestSession(captchaToken){
 async function linkGuestGoogle(button){if(!isGuest()||!spAuth)return;button.disabled=true;authHooks.status('Opening Google account linking…');try{const r=await spAuth.auth.linkIdentity({provider:'google',options:{redirectTo:location.origin,queryParams:{prompt:'select_account'}}});if(r.error)throw r.error}catch{button.disabled=false;authHooks.status('Could not link Google. Your guest bookings remain on this browser.')}}
 function receiptStorageKey(uid,action){return 'sp-receipt-v1:'+uid+':'+action}
 const receiptMemory=new Map();
-function pendingReceipt(uid,action){const k=receiptStorageKey(uid,action);try{const v=JSON.parse(localStorage.getItem(k)||'null');if(v&&typeof v.key==='string'&&typeof v.fingerprint==='string')return v}catch{}return receiptMemory.get(k)||null}
+function pendingReceipt(uid,action){const k=receiptStorageKey(uid,action);for(const storage of [()=>localStorage,()=>sessionStorage])try{const v=JSON.parse(storage().getItem(k)||'null');if(v&&typeof v.key==='string'&&typeof v.fingerprint==='string')return v}catch{}return receiptMemory.get(k)||null}
 function storeReceipt(uid,action,v){const k=receiptStorageKey(uid,action);localStorage.setItem(k,JSON.stringify(v));receiptMemory.set(k,v)}
-function forgetReceipt(uid,action){const k=receiptStorageKey(uid,action);receiptMemory.delete(k);try{localStorage.removeItem(k)}catch{}}
+function forgetReceipt(uid,action){const k=receiptStorageKey(uid,action);receiptMemory.delete(k);try{localStorage.removeItem(k)}catch{}try{sessionStorage.removeItem(k)}catch{}}
 function canonicalPayload(v){if(Array.isArray(v))return v.map(canonicalPayload);if(v&&typeof v==='object')return Object.fromEntries(Object.keys(v).sort().map(k=>[k,canonicalPayload(v[k])]));return v}
 async function payloadFingerprint(p){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(JSON.stringify(canonicalPayload(p))));return Array.from(new Uint8Array(b),x=>x.toString(16).padStart(2,'0')).join('')}
 async function recoverBookingReceipt(uid,action){if(authUser?.id!==uid)throw Error('Sign in first.');const prev=pendingReceipt(uid,action);if(!prev)return null;const r=await spAuth.rpc('sp_booking_receipt',{p_key:prev.key});if(r.error)throw r.error;if(authUser?.id!==uid)throw Error('Sign in first.');if(r.data?.id){forgetReceipt(uid,action);return r.data}return null}
