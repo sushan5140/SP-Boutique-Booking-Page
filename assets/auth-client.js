@@ -1,8 +1,7 @@
 const spAuth=window.supabase?.createClient("https://mskzbaqupvodcbgjgayv.supabase.co","sb_publishable_7MBfJ9vzCl5-fip9wfRpvg_mxRyM6mk",{auth:{flowType:"pkce",persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}})||null;const spOAuthError=new URLSearchParams(location.search).get("error")||new URLSearchParams(location.hash.slice(1)).get("error");
 let authEpoch=0,authUser=null,authReady=false;
-// Set the public production Turnstile site key only after server-side CAPTCHA is enabled.
-const guestConfig=Object.freeze({turnstileSiteKey:''});
-const guestEnabled=()=>guestConfig.turnstileSiteKey.trim().length>0;
+// Guest rollout requires the database abuse-limit migration and reviewed Auth rate limits.
+const guestEnabled=()=>true;
 let guestFlight=null;
 function isGuest(user=authUser){return user?.is_anonymous===true}
 let authHooks=null,authStarted=false;
@@ -10,16 +9,16 @@ function startPortalAuth(hooks){if(authStarted)return;authStarted=true;authHooks
 async function googleSignIn(button){if(!spAuth){authHooks.status('Sign-in could not load. Refresh and try again.');return}if(isGuest()){authHooks.status('Link Google from My profile to keep your guest bookings.');return}if(authHooks.beforeSignIn?.()===false)return;button.disabled=true;authHooks.status('Opening Google sign-in…');try{const {error}=await spAuth.auth.signInWithOAuth({provider:'google',options:{redirectTo:location.origin,queryParams:{prompt:'select_account'}}});if(error)throw error}catch{button.disabled=false;authHooks.status('Could not start Google sign-in. Please try again.')}}
 async function googleSignOut(){authEpoch++;authUser=null;authHooks.clear?.();authHooks.signedOut();try{if(spAuth){const {error}=await spAuth.auth.signOut({scope:'local'});if(error)throw error}authHooks.status('Signed out.')}catch{authHooks.status('Sign-out could not complete. Please retry.')}}
 async function checkAuth(){const epoch=++authEpoch;if(!spAuth){authReady=false;authHooks.status('Authentication unavailable. Refresh to retry.');return}try{const session=await spAuth.auth.getSession();if(epoch!==authEpoch)return;if(session.error)throw session.error;if(!session.data.session){authReady=true;authUser=null;authHooks.signedOut();if(spOAuthError)authHooks.status('Google sign-in was not completed. Try again.');return}const {data,error}=await spAuth.auth.getUser();if(epoch!==authEpoch)return;if(error||!data.user)throw error||Error('Session verification failed');if(authUser&&authUser.id!==data.user.id){authUser=null;authHooks.clear?.();authHooks.signedOut()}authUser=data.user;authReady=true;await authHooks.signedIn(data.user,epoch);if(epoch===authEpoch&&spOAuthError&&isGuest())authHooks.status('Google linking was not completed. Your guest bookings remain on this browser.')}catch{if(epoch===authEpoch){authReady=false;authHooks.status('Could not verify your account. Refresh to retry.')}}}
-async function ensureGuestSession(captchaToken){
+async function ensureGuestSession(){
  if(guestFlight)return guestFlight;
  const run=async()=>{if(!spAuth)throw Error('Authentication unavailable. Refresh to retry.');
  const session=await spAuth.auth.getSession();if(session.error)throw session.error;
  if(session.data.session){const r=await spAuth.auth.getUser();if(r.error||!r.data.user)throw Error('Could not verify your account. Refresh to retry.');if((authUser&&authUser.id!==r.data.user.id)||(!authUser&&!isGuest(r.data.user)))throw Error('Account changed. Refresh and review your booking.');authUser=r.data.user;authReady=true;return authUser}
  if(authUser)throw Error('Your session has changed. Refresh before booking.');
- if(!guestEnabled()||!captchaToken)throw Error('Complete the security check before booking.');
+ if(!guestEnabled())throw Error('Guest booking is not available.');
  // Refuse to create an identity when persistent browser storage is unavailable.
  const probe='sp-guest-storage-probe';try{localStorage.setItem(probe,'1');if(localStorage.getItem(probe)!=='1')throw Error();localStorage.removeItem(probe)}catch{throw Error('Enable browser storage to keep access to your bookings.')}
- const r=await spAuth.auth.signInAnonymously({options:{captchaToken}});if(r.error)throw r.error;
+ const r=await spAuth.auth.signInAnonymously();if(r.error)throw r.error;
  if(!r.data?.user||!r.data?.session||r.data.user.is_anonymous!==true)throw Error('Guest session could not be confirmed. Refresh before retrying.');
  if(authUser&&authUser.id!==r.data.user.id)throw Error('Account changed. Refresh and review your booking.');
  authUser=r.data.user;authReady=true;return authUser};
