@@ -65,7 +65,13 @@ async function newRequest(p,name,offset=1){
  await customerNav(p,'book');
  await p.locator('#garmentCategory').selectOption('0');
  await p.locator('#garment').selectOption({label:'Blouse'});
- await p.locator('#qty').selectOption('1');
+ await visible(p,'#garmentCart .cart-line');
+ assert.equal(await p.locator('#garmentCart .cart-line b').textContent(),'1');
+ await p.locator('#garmentCart [data-cart-step="1"]').click();
+ assert.equal(await p.locator('#garmentCart .cart-line b').textContent(),'2');
+ await p.locator('#garmentCart [data-cart-step="-1"]').click();
+ assert.equal(await p.locator('#garmentCart .cart-line b').textContent(),'1');
+ assert.equal(await p.locator('#addGarment').count(),0);
  await p.locator('#stepNext').click();
  await visible(p,'#bookingStep2');
  await p.locator('[data-day="'+offset+'"]').click();
