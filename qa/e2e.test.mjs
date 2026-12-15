@@ -70,15 +70,11 @@ async function newRequest(p,name,offset=1){
  await visible(p,'#bookingStep2');
  await p.locator('[data-day="'+offset+'"]').click();
  await p.locator('#stepNext').click();await visible(p,'#bookingStep3');
- for(const el of await p.locator('#designInputs select').all()){
-  const val=await el.locator('option:not([value=""])').first().evaluate(o=>o.value);
-  await el.selectOption(val);
- }
- await p.locator('#measureMode').selectOption('enter');
- await p.locator('#measureInputs [data-label="Chest"]').fill('32.5');
- await p.locator('#stepNext').click();await visible(p,'#bookingStep4');
+ assert.equal(await p.locator('#bookingStep3 h2').textContent(),'Your contact details');
+ assert.equal(await p.locator('#designInputs').count(),0);
+ assert.equal(await p.locator('#measureInputs').count(),0);
  await p.locator('#name').fill(name);await p.locator('#phone').fill('9876543210');
- await p.locator('#stepNext').click();await visible(p,'#bookingStep5');
+ await p.locator('#stepNext').click();await visible(p,'#bookingStep4');
  assert((await p.locator('#reviewDetails').textContent()).includes(name));
  await p.locator('#booking button[type=submit]').click();
  await visible(p,'#detailBody [data-copy-booking]');
