@@ -98,10 +98,11 @@ test('disposable staging: authenticated customer/owner booking lifecycle, RLS an
 
   // Owner configures tomorrow, not an arbitrary production date.
   await ownerNav(owner.p,'slots');
+  await owner.p.locator('[data-act="slot-date"][data-id="'+dayKey(1)+'"]').click();
   const row=owner.p.locator('form[data-week-date="'+dayKey(1)+'"]');
   // U01–U10: actual touch-size buttons, unsaved previews and batch save.
   await row.locator('[name=capacity]').fill('7');
-  await row.locator('[name=closed]').uncheck();
+  await row.locator('[name=openDay]').check();
   await row.locator('[data-step="1"]').click();
   assert.equal(await row.locator('[name=capacity]').inputValue(),'8');
   await row.locator('[data-step="-1"]').click();
@@ -109,14 +110,15 @@ test('disposable staging: authenticated customer/owner booking lifecycle, RLS an
   await row.locator('[data-act="discard-day"]').click();
   assert(await row.locator('button[type=submit]').isDisabled());
   await row.locator('[name=capacity]').fill('10');
-  await row.locator('[name=closed]').uncheck();
+  await row.locator('[name=openDay]').check();
+  await owner.p.locator('[data-act="slot-date"][data-id="'+dayKey(2)+'"]').click();
   const another=owner.p.locator('form[data-week-date="'+dayKey(2)+'"]');
   await another.locator('[name=capacity]').fill('6');
-  await another.locator('[name=closed]').uncheck();
+  await another.locator('[name=openDay]').check();
   assert(await owner.p.locator('[data-act="save-all"]').isEnabled());
   await owner.p.locator('[data-act="save-all"]').click();
   await owner.p.waitForFunction(()=>!working);
-  assert(await row.locator('button[type=submit]').isDisabled());
+  assert(await another.locator('button[type=submit]').isDisabled());
   const savedCapacity=await rpc(owner.p,'sp_availability',{});
   assert(!savedCapacity.error);
   assert.equal(savedCapacity.data.slots.find(x=>x.date===dayKey(1)).capacity,10);
