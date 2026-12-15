@@ -132,3 +132,24 @@ input[aria-invalid=true]{border-color:#a83d32}button[aria-busy=true]{cursor:prog
 
 /* Keep routine synchronization chrome out of the workspace. */
 #refreshStatus:empty{display:none}
+
+/* Simple date-first slot management: one editable day, all other dates at a glance. */
+.slot-week,.slot-date-tools{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 10px}
+.slot-week strong{font-size:13px;text-align:center}.slot-week button{min-width:44px;min-height:44px;font-size:24px;padding:0;touch-action:manipulation}
+.slot-date-tools input{width:auto;min-width:0;max-width:100%;min-height:44px;font-size:16px}.slot-date-tools button{min-height:44px}
+.slot-tiles{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;margin:8px 0 14px}
+.slot-tile{display:grid;gap:3px;justify-items:center;align-content:center;min-width:0;min-height:72px;padding:5px 2px;font-size:12px;touch-action:manipulation}
+.slot-tile b{font-size:18px}.slot-tile small{font-size:10px;white-space:normal;text-align:center;line-height:1.2}
+.slot-tile[aria-pressed=true]{background:#a34e44;color:#fff;border-color:#a34e44}.slot-tile[aria-pressed=true] small{color:#fff}
+.slot-editor{display:grid;gap:12px;padding:14px;border:1px solid var(--line);border-radius:12px}
+.slot-editor-head{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px}.slot-editor-head h3{margin:0;font-size:16px}
+.slot-open{display:flex;align-items:center;gap:7px;min-height:44px;font-size:13px;cursor:pointer}.slot-open input,.slot-bulk-dates input{width:18px;height:18px;flex:none;accent-color:#a34e44}
+.slot-limit{display:flex;align-items:center;justify-content:space-between;gap:10px}.slot-limit>label{font-size:13px;font-weight:600}.slot-limit .stepper{width:min(100%,210px)}
+.slot-stats{display:grid;grid-template-columns:1fr 1fr;gap:8px}.slot-stats>div{display:flex;justify-content:space-between;align-items:center;gap:6px;padding:10px;background:#f8f5f3;border-radius:8px}.slot-stats small{font-size:12px}.slot-stats b{font-size:18px;font-variant-numeric:tabular-nums}
+.slot-online,.slot-editor .weekly-message{font-size:12px;margin:0}.slot-editor .weekly-message:empty{display:none}
+.slot-save{display:flex;gap:8px}.slot-save button{min-height:44px}.slot-save button[type=submit]{flex:1}
+.slot-pending{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:10px 0;font-size:12px}.slot-pending span{margin-right:auto}
+#slotAdvanced{margin-top:14px;border-top:1px solid var(--line);padding-top:8px}#slotAdvanced summary{min-height:44px;padding:10px 0;cursor:pointer;font-size:13px}
+.slot-bulk-dates{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 10px}.slot-bulk-dates label{display:flex;align-items:center;gap:8px;min-height:44px;font-size:13px}
+@media(max-width:480px){.slot-tiles{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}.slot-tile{min-height:58px}.slot-tile b{font-size:17px}.slot-tile small{font-size:11px}.slot-editor{padding:12px;gap:10px}.slot-editor-head h3{font-size:15px}.slot-limit .stepper{width:min(100%,180px)}.slot-stats>div{padding:8px}.slot-date-tools input{max-width:65%}}
+@media(max-width:340px){.slot-limit{flex-wrap:wrap}.slot-limit .stepper{width:100%;max-width:none}.slot-stats>div{flex-wrap:wrap}}
