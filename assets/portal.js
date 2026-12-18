@@ -6,9 +6,18 @@ let catalogueReady=false;
 function applyCatalogue(rows){const next=garmentGroups.map(g=>rows.filter(r=>r.category===g.label).map(r=>({value:r.name,label:r.name,id:r.id,requiresMeasurements:r.requires_measurements})));const previousCategory=categorySelect.value,previousGarment=garmentSelect.value;const changed=JSON.stringify(garmentGroups.map(g=>g.items))!==JSON.stringify(next);if(!changed&&catalogueReady)return;garmentGroups.forEach((g,i)=>g.items=next[i]);catalogueReady=true;categorySelect.replaceChildren(new Option(tr('Choose a category'),''));garmentGroups.forEach((g,i)=>{if(g.items.length)categorySelect.add(new Option(tr(g.label),String(i)))});categorySelect.disabled=!next.some(x=>x.length);categorySelect.value=previousCategory;refreshGarment();garmentSelect.value=previousGarment;if(garmentSelect.value!==previousGarment){chosen=null}updateSummary()}
 categorySelect.disabled=true;function focusCategoryWidget(){const b=$('categoryWidgets').querySelector('[aria-pressed="true"]:not(:disabled), button:not(:disabled)');if(b)b.focus({preventScroll:true})}
 function renderGarmentWidgets(){
- const root=$('categoryWidgets'),active=document.activeElement?.dataset?.categoryWidget;
- root.innerHTML=garmentGroups.map((g,i)=>'<button type="button" class="category-widget" data-category-widget="'+i+'" aria-pressed="'+(categorySelect.value===String(i))+'" '+(categorySelect.disabled||!g.items.length?'disabled':'')+'><span class="widget-label">'+esc(tr(g.label))+'</span><span class="widget-meta">'+esc(uiLocale==='te'?g.items.length+' సేవలు':g.items.length+' service'+(g.items.length===1?'':'s'))+'</span><span class="widget-arrow" aria-hidden="true">›</span></button>').join('');
- if(active!==undefined){const b=root.querySelector('[data-category-widget="'+active+'"]');if(b&&!b.disabled)b.focus({preventScroll:true})}
+ const root=$('categoryWidgets');
+ const photos=['blouses','dresses-kurthi','half-saree','embroidery-work'];
+ if(root.children.length!==garmentGroups.length){
+   root.innerHTML=garmentGroups.map((g,i)=>'<button type="button" class="category-widget photo-category" data-category-widget="'+i+'" aria-pressed="false"><span class="category-photo"><img src="./assets/categories/'+photos[i]+'.webp" alt="" width="720" height="480" decoding="async"></span><span class="category-copy"><span class="widget-label"></span><span class="widget-meta"></span><span class="widget-arrow" aria-hidden="true">›</span></span></button>').join('');
+ }
+ garmentGroups.forEach((g,i)=>{
+   const b=root.children[i];
+   b.setAttribute('aria-pressed',String(categorySelect.value===String(i)));
+   b.disabled=categorySelect.disabled||!g.items.length;
+   b.querySelector('.widget-label').textContent=tr(g.label);
+   b.querySelector('.widget-meta').textContent=uiLocale==='te'?g.items.length+' సేవలు':g.items.length+' service'+(g.items.length===1?'':'s');
+ });
  const group=categorySelect.value===''?null:garmentGroups[Number(categorySelect.value)];
  $('serviceWidgets').innerHTML=group?group.items.map(o=>'<button type="button" class="service-widget" data-service-widget="'+esc(o.value)+'" '+(categorySelect.disabled||garmentSelect.disabled?'disabled':'')+'><span>'+esc(tr(o.label))+'</span><span aria-hidden="true">+</span></button>').join(''):'';
 }

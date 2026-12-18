@@ -116,3 +116,19 @@ button:not(:disabled):active{transform:scale(.97)}button:focus-visible{outline-o
 @media(hover:hover){.category-widget:hover:not(:disabled),.service-widget:hover:not(:disabled){border-color:#C6808C;background:#F4ECEB}}
 @media(max-width:760px){.main{padding-top:18px}.heading{margin-bottom:16px}.heading h1{font-size:clamp(30px,8vw,39px)}.booking-panel{padding:17px}.booking-progress{font-size:12px;gap:8px;margin-bottom:20px}.category-widget{min-height:104px;padding:12px 26px 12px 12px}.widget-label{font-size:14px}.mobile-nav{background:#fff;padding:7px 12px max(7px,env(safe-area-inset-bottom));gap:6px}.mobile-nav button{border-radius:12px}.mobile-nav button.active{background:var(--soft);color:var(--accent)}.mobile-booking-review{font-size:12px;border-radius:10px;margin:12px 0 4px}.wizard-actions{margin-top:14px}.day{min-height:83px}.day small{font-size:10px}.booking-review{padding:12px}.profile-links button{flex:1}.booking-step h2{font-size:21px}}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important;scroll-behavior:auto!important}button:not(:disabled):active{transform:none}}
+
+/* Original category photography, with stable image elements and tactile selection. */
+.category-widgets{gap:12px}
+.category-widget.photo-category{display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:0;padding:0;min-height:0;background:white;overflow:hidden;border-radius:14px;border:1px solid var(--line)}
+.category-photo{display:block;position:relative;aspect-ratio:3/2;overflow:hidden;background:#F4ECEB}
+.category-photo img{width:100%;height:100%;display:block;object-fit:cover;object-position:center;transition:transform .28s var(--ease)}
+.category-copy{display:flex;flex-direction:column;gap:3px;position:relative;padding:12px 28px 13px 13px;min-height:63px;justify-content:center;flex:1}
+.photo-category .widget-arrow{top:50%;transform:translateY(-50%);right:12px;color:var(--accent);font-size:23px}
+.photo-category .widget-label{font-size:14px;letter-spacing:-.01em;line-height:1.35}
+.photo-category .widget-meta{font-size:11px}
+.category-widget.photo-category[aria-pressed=true]{border-color:var(--accent);background:#F7EEEE;box-shadow:inset 0 0 0 1px var(--accent)}
+.category-widget.photo-category[aria-pressed=true] .category-copy{background:#F4E4E5}
+.category-widget.photo-category:disabled{opacity:.65}
+@media(hover:hover){.category-widget.photo-category:hover:not(:disabled){background:#FAF6F5;border-color:#C6808C}.category-widget.photo-category:hover:not(:disabled) img{transform:scale(1.035)}}
+@media(max-width:760px){.category-widgets{gap:10px}.category-widget.photo-category{border-radius:12px}.category-copy{padding:9px 23px 10px 10px;min-height:58px}.photo-category .widget-label{font-size:13px}.photo-category .widget-arrow{right:9px;font-size:22px}.photo-category .widget-meta{font-size:10px}}
+@media(prefers-reduced-motion:reduce){.category-photo img{transition:none!important}.category-widget.photo-category:hover:not(:disabled) img{transform:none}}
