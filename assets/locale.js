@@ -9,6 +9,10 @@ Object.assign(words,{"Book without signing in.":"లాగిన్ లేకు
 Object.assign(words,{"Checking your account. Please try again shortly.":"మీ ఖాతాను తనిఖీ చేస్తున్నాము. కొద్దిసేపటికి మళ్లీ ప్రయత్నించండి.","Account changed. Refresh and review your details.":"ఖాతా మారింది. రిఫ్రెష్ చేసి మీ వివరాలు తనిఖీ చేయండి."});
 let uiLocale='en';try{uiLocale=localStorage.getItem('sp-ui-lang')==='te'?'te':'en'}catch{}
 const tr=x=>uiLocale==='te'?(words[String(x)]||String(x??'')):String(x??'');
+Object.assign(words,{"Details":"వివరాలు","Choose date":"తేదీ ఎంచుకోండి","Request received":"అభ్యర్థన అందింది","We will confirm your booking and pickup date on WhatsApp.":"మీ బుకింగ్ మరియు పికప్ తేదీని వాట్సాప్‌లో నిర్ధారిస్తాము."});
+
 const staticText=[];const walker=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);while(walker.nextNode()){const n=walker.currentNode;if(n.parentElement?.closest('script,style'))continue;const t=n.nodeValue.trim();if(words[t]){if(n.parentElement.tagName==='OPTION'&&!n.parentElement.hasAttribute('value'))n.parentElement.value=t;staticText.push([n,n.nodeValue,t])}}
 const staticAttrs=[];for(const e of document.querySelectorAll('[placeholder],[aria-label]'))for(const a of ['placeholder','aria-label']){const v=e.getAttribute(a);if(v&&words[v])staticAttrs.push([e,a,v])}
 function applyStaticLanguage(){document.documentElement.lang=uiLocale;for(const [n,raw,t] of staticText)if(n.isConnected)n.nodeValue=uiLocale==='en'?raw:raw.replace(t,tr(t));for(const [e,a,v] of staticAttrs)if(e.isConnected)e.setAttribute(a,tr(v))}
+
+
