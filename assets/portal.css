@@ -132,3 +132,7 @@ button:not(:disabled):active{transform:scale(.97)}button:focus-visible{outline-o
 @media(hover:hover){.category-widget.photo-category:hover:not(:disabled){background:#FAF6F5;border-color:#C6808C}.category-widget.photo-category:hover:not(:disabled) img{transform:scale(1.035)}}
 @media(max-width:760px){.category-widgets{gap:10px}.category-widget.photo-category{border-radius:12px}.category-copy{padding:9px 23px 10px 10px;min-height:58px}.photo-category .widget-label{font-size:13px}.photo-category .widget-arrow{right:9px;font-size:22px}.photo-category .widget-meta{font-size:10px}}
 @media(prefers-reduced-motion:reduce){.category-photo img{transition:none!important}.category-widget.photo-category:hover:not(:disabled) img{transform:none}}
+
+/* Clean catalog photographs — white background and subtle label divider. */
+.category-photo{background:#fff;border-bottom:1px solid #F0E7E8}
+.category-photo img{object-fit:contain}
