@@ -37,11 +37,11 @@ fieldset{border:1px solid var(--line);border-radius:9px;padding:13px;min-width:0
 body,.side,.top,.mobile-nav,.bottom{background:#fff;color:var(--brand-text)}
 .side,.top,.mobile-nav,.bottom{border-color:var(--brand-border)}
 .mark,.primary{background:var(--brand-rust);border-color:var(--brand-rust);color:white}
-.primary:hover:not(:disabled){background:#813B47;border-color:#813B47}
+@media(hover:hover) and (pointer:fine){.primary:hover:not(:disabled){background:#813B47;border-color:#813B47}}
 .toast{background:var(--brand-text);color:white}
 .nav button.active,.nav button[aria-current=page],.mobile-nav button.active,.bottom button[aria-current=page]{background:var(--brand-coral-light);color:var(--brand-rust);font-weight:700}
 .nav button.active,.nav button[aria-current=page]{box-shadow:inset 3px 0 var(--brand-rust)}
-.nav button:hover{background:#F4ECEB}
+@media(hover:hover) and (pointer:fine){.nav button:hover{background:#F4ECEB}}
 .panel,.order,.stat,.login-card{background:white;border-color:var(--brand-border);box-shadow:0 2px 8px #302a2807}
 .summary,.notice,.mobile-booking-review{background:#FBFAF9;border-color:var(--brand-border)}
 .summary .eyebrow,.eyebrow{color:var(--brand-rust)}
@@ -168,8 +168,8 @@ button,input,select,textarea{border-radius:10px}
 button{transition:background-color 140ms ease,border-color 140ms ease,transform 100ms ease;touch-action:manipulation}
 button:active:not(:disabled){transform:scale(.985)}
 button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
-.primary:hover:not(:disabled){background:#6B303A;border-color:#6B303A}
-button:not(.primary):hover:not(:disabled){background:var(--soft)}
+@media(hover:hover) and (pointer:fine){.primary:hover:not(:disabled){background:#6B303A;border-color:#6B303A}}
+@media(hover:hover) and (pointer:fine){button:not(.primary):hover:not(:disabled){background:var(--soft)}}
 .side,.top,.bottom{background:#fff}
 .side{padding:24px 16px;gap:32px}
 .brand .mark{object-fit:contain;border-radius:50%;background:white;border:1px solid var(--line);width:44px;height:44px}
@@ -188,7 +188,7 @@ input:focus,select:focus,textarea:focus{border-color:var(--accent)}
 .slot-tile[aria-pressed=true],.day[aria-pressed=true]{background:var(--accent);border-color:var(--accent)}
 .slot-open input,.slot-bulk-dates input{accent-color:var(--accent)}
 .slot-tile{border-radius:12px;background:white}
-.slot-tile[aria-pressed=true]:hover:not(:disabled){background:var(--accent)}
+@media(hover:hover) and (pointer:fine){.slot-tile[aria-pressed=true]:hover:not(:disabled){background:var(--accent)}}
 .slot-stats>div{background:var(--soft)}
 .slot-editor{border-radius:14px;background:var(--bg)}
 .pill.request{color:var(--accent);background:var(--soft)}
@@ -228,7 +228,7 @@ input:focus,select:focus,textarea:focus{border-color:var(--accent)}
 .work-list{display:grid}
 .work-row{display:grid;grid-template-columns:36px minmax(0,1fr) auto;align-items:center;gap:10px;text-align:left;padding:12px 0;border:0;border-radius:0;min-width:0;background:white}
 .work-row+.work-row{border-top:1px solid var(--line)}
-.work-row:hover:not(:disabled){background:var(--bg)!important}
+@media(hover:hover) and (pointer:fine){.work-row:hover:not(:disabled){background:var(--bg)!important}}
 .work-icon{width:36px;height:36px;border-radius:11px;display:grid;place-items:center;background:var(--soft);color:var(--accent)}
 .work-icon .ico{width:18px;height:18px}
 .work-text{min-width:0;display:grid;gap:3px}
@@ -259,3 +259,39 @@ input:focus,select:focus,textarea:focus{border-color:var(--accent)}
 }
 @media(max-width:360px){.main{padding-left:12px;padding-right:12px}.overview-date{min-height:68px}.overview-date small{font-size:8px}.capacity-dial{flex-basis:76px;width:76px}.work-status{font-size:10px}}
 @media(prefers-reduced-motion:reduce){button{transition:none!important;transform:none!important}}
+
+/* Soft Rose — Fluid Motion. State is never held back by an animation. */
+:root{
+ --motion-press:100ms;--motion-release:150ms;--motion-nav:180ms;
+ --motion-dialog:220ms;--motion-toast:220ms;
+ --motion-ease-out:cubic-bezier(.23,1,.32,1);
+}
+button{transition:transform var(--motion-release) var(--motion-ease-out),background-color 140ms ease,border-color 140ms ease,color 140ms ease;touch-action:manipulation;user-select:none;-webkit-tap-highlight-color:transparent}
+button:active:not(:disabled){transform:scale(.97);transition-duration:var(--motion-press),100ms,100ms,100ms}
+.work-row:active:not(:disabled),.work-counts button:active:not(:disabled){transform:scale(.99)}
+html:not([data-motion-pointer]) button:active:not(:disabled){transform:none}
+button:disabled,button[aria-busy=true]{transform:none}
+button[aria-busy=true]{cursor:progress}
+@media (hover:none),(pointer:coarse){
+ input,select,textarea{font-size:16px}
+}
+.bottom button,.nav button{position:relative}
+.nav:not(.motion-pointer) button,.bottom:not(.motion-pointer) button{transition-property:transform}
+@media(max-width:700px){
+ .bottom::before{content:"";position:absolute;z-index:0;pointer-events:none;top:7px;bottom:max(7px,env(safe-area-inset-bottom));left:4px;width:calc((100% - 8px)/5);background:var(--soft);border-radius:10px;transform:translateX(calc(var(--nav-index,0)*100%))}
+ .bottom.motion-pointer::before{transition:transform var(--motion-nav) var(--motion-ease-out)}
+ .bottom button{z-index:1;background:transparent}
+ .bottom button[aria-current=page]{background:transparent}
+ @media(hover:hover) and (pointer:fine){.bottom button:not(.primary):hover:not(:disabled){background:transparent}}
+}
+.toast,.toast:empty{display:block;pointer-events:none;opacity:0;visibility:hidden;transform:translateY(8px);transition:opacity var(--motion-toast) var(--motion-ease-out),transform var(--motion-toast) var(--motion-ease-out),visibility 0s linear var(--motion-toast)}
+.toast.is-visible{visibility:visible;opacity:1;transform:translateY(0);transition-delay:0s}
+html[data-motion-pointer] dialog[open]{animation:studio-dialog-in var(--motion-dialog) var(--motion-ease-out)}
+html[data-motion-pointer] dialog[open]::backdrop{animation:studio-backdrop-in 180ms ease-out}
+@keyframes studio-dialog-in{from{opacity:0;transform:scale(.97) translateY(5px)}to{opacity:1;transform:scale(1) translateY(0)}}
+@keyframes studio-backdrop-in{from{opacity:0}to{opacity:1}}
+@media(prefers-reduced-motion:reduce){
+ button,.toast{transition:none!important;transform:none!important}
+ .bottom::before{transition:none!important}
+ dialog[open],dialog[open]::backdrop{animation:none!important}
+}
