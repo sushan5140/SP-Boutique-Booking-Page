@@ -20,3 +20,9 @@ These are design principles, not bundled third-party code, installed skills, or 
 
 ## Verification
 Run `node --check assets/portal.js` and `node tests/overview.test.cjs` from the repository root for offline rendering and filter assertions. Browser layout, interaction and Google OAuth must be checked on the preview before production promotion. No live data is required by this test.
+
+## Fluid Motion
+- Reviewed Emil Kowalski's animate, interrupt-ui, mobile-native, animation-performance and review-animations source skills; applied Impeccable's motion guidance.
+- Pointer press 100 ms, release 150 ms, tab/content continuity 180 ms, dialogs/feedback 220 ms, real capacity changes 250 ms. Keyboard navigation and reduced-motion preferences suppress nonessential movement.
+- Persistent navigation nodes, compositor-friendly transforms, transient feedback, no business-state delays. No new npm dependencies.
+- Preview-only `motion-demo.html` uses synthetic fixtures and does not load the Supabase client or production auth. Never merge demo files into production.
