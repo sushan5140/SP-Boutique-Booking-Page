@@ -1,5 +1,5 @@
 /* Preview-only, no network or persistence. Never load from the production index. */
-let authUser={id:'synthetic-motion-demo'};
+let authUser={id:'synthetic-motion-demo'},working=false,services=[];
 function normalizePhone(value){return String(value||'').replace(/\D/g,'').replace(/^91(?=\d{10}$)/,'')}
 function googleSignOut(){location.href='./'}
 function saveCapacityRows(){tell('Demo only — no live capacity changed.')}
