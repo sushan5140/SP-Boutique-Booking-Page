@@ -133,11 +133,3 @@ button:not(:disabled):active{transform:scale(.97)}button:focus-visible{outline-o
 @media(max-width:760px){.category-widgets{gap:10px}.category-widget.photo-category{border-radius:12px}.category-copy{padding:9px 23px 10px 10px;min-height:58px}.photo-category .widget-label{font-size:13px}.photo-category .widget-arrow{right:9px;font-size:22px}.photo-category .widget-meta{font-size:10px}}
 @media(prefers-reduced-motion:reduce){.category-photo img{transition:none!important}.category-widget.photo-category:hover:not(:disabled) img{transform:none}}
 
-/* Standalone measurement profile, outside the booking wizard. */
-.measurement-editor{max-width:760px;margin-bottom:24px}
-.measurement-fields{margin:18px 0;grid-template-columns:repeat(2,minmax(0,1fr))}
-.measurement-heading{font-size:1rem;margin:24px 0 12px}
-.saved-booking-measurements{margin:16px 0;padding:14px}
-.saved-booking-measurements label{display:flex;align-items:flex-start;gap:10px;padding:8px 0;font-weight:600}
-.saved-booking-measurements input[type=checkbox]{width:18px;height:18px;flex:none;accent-color:var(--rose,#944658)}
-@media(max-width:520px){.measurement-fields{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.measurement-fields input{min-width:0;width:100%}}
