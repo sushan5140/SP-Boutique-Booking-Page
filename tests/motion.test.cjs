@@ -1,0 +1,13 @@
+const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
+const timers=new Map();let serial=0,reduce=false,visible=false;
+const toast={textContent:'',classList:{add(){visible=true},remove(){visible=false}}};
+const doc={getElementById:id=>id==='toast'?toast:{addEventListener(){}},addEventListener(){}};
+const ctx=vm.createContext({document:doc,window:{addEventListener(){},matchMedia(){return {matches:reduce}}},console,setTimeout(fn){const id=++serial;timers.set(id,fn);return id},clearTimeout(id){timers.delete(id)}});
+vm.runInContext(fs.readFileSync('assets/portal.js','utf8'),ctx);
+const run=s=>vm.runInContext(s,ctx); const tick=()=>{const [id,fn]=timers.entries().next().value;timers.delete(id);fn()};
+run("tell('Saved')");assert.equal(visible,true);assert.equal(toast.textContent,'Saved');
+tick();assert.equal(visible,false);assert.equal(toast.textContent,'Saved');
+run("tell('Saved again')");assert.equal(timers.size,1);assert.equal(visible,true);assert.equal(toast.textContent,'Saved again');tick();tick();assert.equal(toast.textContent,'');
+assert.equal(run('motionAllowed()'),true);reduce=true;assert.equal(run('motionAllowed()'),false);
+const css=fs.readFileSync('assets/portal.css','utf8');assert.match(css,/scale\(\.97\)/);assert.match(css,/prefers-reduced-motion/);assert.match(css,/--nav-index/);
+console.log('PASS: interruptible toast replacement, timed exit, reduced-motion gate and motion CSS.');
